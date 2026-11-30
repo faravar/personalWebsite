@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ماشین حساب متریال کناف</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1224;--bg2:#111d38;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#eef2fb;--muted:#9aa8c7;--gold:#e0b354;--gold2:#f6d58a;--ink:#171204;--field:rgba(0,0,0,.28);--danger:#ff7b7b;--ok:#5fd6a4}
+[data-theme=light]{--bg:#f3efe6;--bg2:#fffaf0;--glass:rgba(255,255,255,.75);--line:rgba(20,30,60,.13);--text:#17213a;--muted:#5d6985;--gold:#9a6f12;--gold2:#c4962f;--ink:#fff;--field:#fff;--danger:#c43131;--ok:#177a53}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:radial-gradient(900px 500px at 90% -10%,rgba(224,179,84,.17),transparent 60%),radial-gradient(700px 500px at -10% 40%,rgba(70,110,220,.17),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);min-height:100vh;line-height:1.7;padding-bottom:110px}
+.astro{position:fixed;top:-120px;left:-120px;width:420px;height:420px;opacity:.09;pointer-events:none;color:var(--gold);animation:spin 120s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.wrap{max-width:880px;margin:auto;padding:16px;position:relative}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);flex:none}
+h1{font-size:19px;font-weight:900}header p{font-size:12px;color:var(--muted)}
+.sp{flex:1}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--glass);border-radius:12px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.22s cubic-bezier(.2,.8,.2,1)}
+button:hover{border-color:var(--gold);transform:translateY(-2px)}button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.icon{padding:9px}.primary{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);border:0;font-weight:700}
+.del:hover{border-color:var(--danger);color:var(--danger)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border:1px solid var(--line);background:var(--bg2);border-radius:16px;position:sticky;top:8px;z-index:5;margin-bottom:16px}
+nav button{border:0;background:none;padding:8px 2px;font-size:13px;flex-direction:column;gap:2px}
+nav button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);font-weight:700}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px;backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.12);animation:up .4s both}
+.card h2{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.types button{flex-direction:column;align-items:flex-start;text-align:right;padding:12px;gap:4px}
+.types b{font-size:13px}.types small{font-size:11px;color:var(--muted)}.types svg{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted)}
+input,select{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-top:3px;transition:.2s}
+input:hover,select:hover{border-color:var(--gold)}input:focus{box-shadow:0 0 0 4px rgba(224,179,84,.16)}
+select option{background:var(--bg2)}
+.num,input.num{font-family:'JetBrains Mono',Vazirmatn,monospace}input.num{direction:ltr;text-align:right}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--gold)}
+.mat .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mat .head b{flex:1}
+.res{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px}
+.res strong{color:var(--gold);font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-top:10px}
+.seg button{border:0;padding:4px 12px;font-size:12px}.seg button.on{background:var(--gold);color:var(--ink);font-weight:700}
+details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:10px;transition:.2s}details summary:hover{color:var(--gold)}
+details[open]>*:not(summary){animation:up .3s both}
+.empty{text-align:center;color:var(--muted);padding:30px 14px}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{color:var(--muted);font-weight:500}
+td small{display:block;color:var(--muted);font-size:10.5px;font-family:Vazirmatn,Tahoma,sans-serif}
+.grand{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);font-weight:900;flex-wrap:wrap;gap:6px}
+.grand span:last-child{font-size:20px}
+.bar{position:fixed;bottom:0;inset-inline:0;background:var(--bg2);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.bar>div{max-width:850px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar small{color:var(--muted);display:block;font-size:11px}.bar strong{font-size:19px;color:var(--gold)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 8px}footer b{color:var(--gold)}
+.toast{position:fixed;bottom:100px;left:50%;translate:-50% 0;background:var(--ok);color:#06140e;border-radius:12px;padding:8px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:9}.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+ :root,[data-theme]{--bg:#fff;--bg2:#fff;--glass:#fff;--line:#bbb;--text:#000;--muted:#444;--gold:#000;--gold2:#eee;--ink:#000}
+ body{background:#fff;padding:0}.astro,nav,.bar,.noprint,header button,.toast{display:none!important}
+ .card{box-shadow:none;animation:none;backdrop-filter:none}.grand{background:#eee}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<svg class="astro" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width=".7" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="72"/><circle cx="100" cy="100" r="38"/><path d="M100 5 167 167 5 100 167 33 100 195 33 33 195 100 33 167Z"/></svg>
+<div class="wrap">
+<header>
+ <div class="logo" data-i="ruler"></div>
+ <div><h1>ماشین حساب کناف</h1><p>متره، لیست متریال و برآورد قیمت</p></div>
+ <div class="sp"></div>
+ <button class="icon" id="theme" aria-label="تغییر پوسته" data-i="sun"></button>
+</header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<footer>طراحی و توسعه: <b>فرهاد کریم‌زاده</b></footer>
+</div>
+<div class="bar"><div><div><small>جمع قیمت متریال</small><strong class="num" id="total">0</strong> <span id="cur"></span><small id="miss"></small></div><button class="primary" id="next"></button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const P={ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
+layers:'<path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+wall:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v6M8 9v6M16 9v6M12 15v6"/>',
+box:'<path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8"/>',
+sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>',
+trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+plus:'<path d="M5 12h14M12 5v14"/>',print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',
+copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',left:'<path d="m15 18-6-6 6-6"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* متریال: نام، واحد مصرف، اندازه هر بسته/شاخه، نام بسته، شیوه حساب (full=کامل، part=مصرفی) */
+const M=(name,unit,pack,pname,mode)=>({name,unit,pack,pname,mode});
+const MATS={
+ panel:M('پنل گچی ۱۲۰×۲۴۰','متر مربع',2.88,'برگ','full'),
+ f47:M('سازه F47','متر',4,'شاخه','full'),
+ u36:M('سازه U36','متر',4,'شاخه','full'),
+ l25:M('نبشی L25','متر',4,'شاخه','full'),
+ c50:M('استاد C (دیوار)','متر',3,'شاخه','full'),
+ u50:M('رانر U (دیوار)','متر',4,'شاخه','full'),
+ corner:M('نبشی محافظ گوشه (کرنربید)','متر',3,'شاخه','full'),
+ hanger:M('آویز کامل','عدد',1,'عدد','part'),
+ clip:M('کلیپس (اتصال F47 به F47)','عدد',100,'بسته','part'),
+ splice:M('اتصال طولی سازه','عدد',100,'بسته','part'),
+ bracket:M('براکت','عدد',100,'بسته','part'),
+ tn25:M('پیچ پنل TN25','عدد',1000,'بسته','part'),
+ ln9:M('پیچ سازه LN9','عدد',1000,'بسته','part'),
+ anchor:M('میخ و چاشنی / پیچ و رولپلاک','عدد',100,'بسته','part'),
+ tape:M('نوار درزگیر','متر',150,'رول','part'),
+ putty:M('بتونه درزگیر','کیلوگرم',25,'کیسه','part'),
+ trifix:M('نوار عایق پشت سازه','متر',30,'رول','part'),
+ glue:M('چسب پرلفیکس','کیلوگرم',25,'کیسه','part'),
+ wool:M('پشم سنگ / پشم شیشه','متر مربع',1,'متر مربع','part')
+};
+
+/* انواع کار: rows = [متریال، ضریب، مبنا] */
+const BN={A:'هر متر مربع',P:'هر متر محیط',M:'هر متر طول دکور',S:'هر متر مربع پنل دکور',F:'هر متر سازه عرضی',V:'هر متر سازه عمودی'};
+const dims=[['len','طول (متر)'],['wid','عرض (متر)']];
+const wallF=[['len','طول دیوار (متر)'],['hei','ارتفاع (متر)'],['open','کسر در و پنجره (م²)']];
+const TYPES={
+ ceilA:{name:'سقف یکپارچه دو لایه سازه',sub:'سقف ساده تیپ A',icon:'layers',rows:[['panel',1,'A'],['f47',3.4,'A'],['edge',1,'P'],['hanger',.7,'A'],['clip',2.3,'A'],['splice',.6,'A'],['tn25',17,'A'],['ln9',2,'A'],['anchor',.7,'A'],['anchor',1.7,'P'],['tape',1.1,'A'],['putty',.35,'A'],['trifix',1,'P']]},
+ ceilB:{name:'سقف یکپارچه تک لایه سازه',sub:'سقف ساده تیپ B',icon:'layers',rows:[['panel',1,'A'],['f47',2.2,'A'],['edge',1,'P'],['hanger',.5,'A'],['splice',.4,'A'],['tn25',15,'A'],['ln9',1.5,'A'],['anchor',.5,'A'],['anchor',1.7,'P'],['tape',1.1,'A'],['putty',.35,'A'],['trifix',1,'P']]},
+ cbox:{name:'دکور سقف / نور مخفی',sub:'باکس، بر اساس متر طول',icon:'box',fields:[['len','متر طول دکور',10],['w','عرض کف باکس (cm)',40],['h','ارتفاع پیشانی (cm)',20],['lip','لبه نور (cm)',10]],rows:[['panel',1,'S'],['f47',1,'F'],['f47',1,'M'],['l25',4,'M'],['tn25',30,'M'],['ln9',12,'M'],['anchor',4,'M'],['corner',1,'M'],['tape',2,'M'],['putty',.5,'S']]},
+ wbox:{name:'دکور دیوار / پشت تلویزیون',sub:'باکس دیواری',icon:'box',fields:[['len','عرض دکور (متر)',3],['hei','ارتفاع دکور (متر)',2.8],['d','عمق دکور (cm)',15]],rows:[['panel',1,'S'],['f47',1,'V'],['f47',1,'P'],['l25',2,'P'],['bracket',2.5,'A'],['tn25',15,'S'],['tn25',8,'P'],['ln9',4,'A'],['anchor',2,'P'],['corner',1,'P'],['tape',1,'P'],['tape',.5,'S'],['putty',.45,'S']]},
+ w111:{name:'دیوار جداکننده W111',sub:'دو طرف پنل',icon:'wall',fields:wallF,rows:[['panel',2,'A'],['c50',2,'A'],['u50',.7,'A'],['tn25',24,'A'],['anchor',1.8,'A'],['tape',1.5,'A'],['putty',.65,'A'],['trifix',1.2,'A'],['wool',0,'A']]},
+ w623:{name:'دیوار پوششی با سازه W623',sub:'یک طرف، روی دیوار',icon:'wall',fields:wallF,rows:[['panel',1,'A'],['f47',2,'A'],['l25',.7,'A'],['bracket',1.5,'A'],['tn25',14,'A'],['ln9',1.5,'A'],['anchor',2,'A'],['tape',1.1,'A'],['putty',.35,'A'],['trifix',.8,'A']]},
+ w611:{name:'دیوار پوششی چسبی W611',sub:'بدون سازه',icon:'wall',fields:wallF,rows:[['panel',1,'A'],['glue',3.5,'A'],['tape',1.1,'A'],['putty',.35,'A']]},
+ manual:{name:'دکور دلخواه (دستی)',sub:'مقدارها را خودت وارد کن',icon:'pen',rows:[]}
+};
+
+const KEY='fk-knauf-v1';
+const fresh=()=>({theme:'dark',tab:0,waste:5,cur:'تومان',sections:[],mats:{},coef:{},over:{},custom:[]});
+let S=fresh();
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const toNum=v=>{const s=String(v??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫\/]/g,'.').replace(/[^\d.]/g,'');const n=parseFloat(s);return isFinite(n)?n:0};
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:d});
+const mat=id=>{const c=S.custom.find(x=>x.id===id);return Object.assign({price:0},c||MATS[id],S.mats[id])};
+const coef=(t,i)=>S.coef[t+'.'+i]??TYPES[t].rows[i][1];
+
+function bases(s){
+ const v=k=>toNum(s.p[k]);
+ if(s.type.startsWith('ceil')){
+  if(s.p.by==='area'){const A=v('area');return{A,P:v('per')||4*Math.sqrt(A)}}
+  const L=v('len'),W=v('wid');return{A:L*W,P:L&&W?2*(L+W):0};
+ }
+ if(s.type==='cbox'){const L=v('len'),c=(v('w')+v('h')+v('lip'))/100;return{M:L,S:L*c,F:L&&c?(Math.ceil(L/.5)+1)*c:0,A:L*c}}
+ if(s.type==='wbox'){const L=v('len'),H=v('hei');if(!L||!H)return{A:0,P:0,S:0,V:0};const P=2*(L+H);return{A:L*H,P,S:L*H+P*v('d')/100,V:(Math.ceil(L/.6)+1)*H}}
+ if(s.type==='manual')return{};
+ return{A:Math.max(0,v('len')*v('hei')-v('open'))};
+}
+function need(){
+ const q={};
+ const add=(id,n)=>{if(n>0)q[id]=(q[id]||0)+n};
+ S.sections.forEach(s=>{
+  if(s.type==='manual'){Object.keys(MATS).forEach(id=>add(id,toNum(s.p[id])));return}
+  const b=bases(s),w=1+S.waste/100;
+  TYPES[s.type].rows.forEach((r,i)=>{const id=r[0]==='edge'?(s.p.edge||'l25'):r[0];add(id,(b[r[2]]||0)*coef(s.type,i)*w)});
+ });
+ return q;
+}
+function lines(){
+ const q=need();
+ const ids=[...Object.keys(MATS),...S.custom.map(c=>c.id)].filter(id=>q[id]||S.over[id]!==undefined||S.custom.some(c=>c.id===id));
+ return ids.map(id=>{
+  const m=mat(id),auto=q[id]||0;
+  let n=S.over[id]!==undefined?toNum(S.over[id]):auto;
+  n=m.unit==='عدد'?Math.ceil(n-1e-6):Math.round(n*100)/100;
+  const pack=toNum(m.pack)||1,ratio=n/pack;
+  const packs=m.mode==='full'?Math.ceil(ratio-1e-6):ratio;
+  return{id,m,n,auto,pack,packs,cost:packs*toNum(m.price)};
+ });
+}
+const buyText=l=>l.m.mode==='full'?`${fmt(l.packs)} ${esc(l.m.pname)}`:`${fmt(l.n,2)} ${esc(l.m.unit)}`;
+const sum=L=>L.reduce((a,l)=>a+Math.round(l.cost),0);
+
+function totals(){
+ const L=lines(),miss=L.filter(l=>l.n>0&&!toNum(l.m.price)).length;
+ $('#total').textContent=fmt(sum(L));$('#cur').textContent=S.cur;
+ $('#miss').textContent=miss?`${fmt(miss)} قلم هنوز قیمت ندارد`:'';
+ return L;
+}
+const field=(label,val,attr,num=true)=>`<label>${label}<input ${num?'class="num" inputmode="decimal"':''} value="${esc(val)}" ${attr}></label>`;
+function baseText(s){const b=bases(s);if(s.type==='manual')return'مقدارها دقیقاً همان‌طور که می‌نویسی حساب می‌شوند (بدون پرت).';
+ if(s.type==='cbox')return`مساحت پنل: ${fmt(b.S,2)} م² ، طول دکور: ${fmt(b.M,2)} متر`;
+ if(s.type==='wbox')return`مساحت پنل (نما و بغل‌ها): ${fmt(b.S,2)} م² ، محیط: ${fmt(b.P,2)} متر`;
+ return`متراژ: ${fmt(b.A,2)} م²`+(b.P!==undefined?` ، محیط: ${fmt(b.P,2)} متر`:'')}
+
+function secCard(s,i){
+ const t=TYPES[s.type],f=(k,l)=>field(l,s.p[k]??'',`data-s="${i}" data-k="${k}"`);
+ let body='';
+ if(s.type.startsWith('ceil')){
+  const area=s.p.by==='area';
+  body=`<div class="seg" style="margin:0 0 10px"><button data-by="dim" data-i2="${i}" class="${area?'':'on'}">طول × عرض</button><button data-by="area" data-i2="${i}" class="${area?'on':''}">متراژ مستقیم</button></div>
+  <div class="grid">${area?f('area','متراژ (م²)')+f('per','محیط (متر) – اختیاری'):dims.map(d=>f(...d)).join('')}
+  <label>سازه دور سقف<select data-s="${i}" data-k="edge"><option value="l25">نبشی L25</option><option value="u36" ${s.p.edge==='u36'?'selected':''}>سازه U36</option></select></label></div>`;
+ }else if(s.type==='manual'){
+  const k=['panel','l25','f47','u36','tn25','ln9'],rest=Object.keys(MATS).filter(x=>!k.includes(x));
+  const g=a=>`<div class="grid">${a.map(id=>f(id,`${MATS[id].name} (${MATS[id].unit})`)).join('')}</div>`;
+  body=g(k)+`<details ${rest.some(x=>s.p[x])?'open':''}><summary>بقیه متریال</summary>${g(rest)}</details>`;
+ }else body=`<div class="grid">${t.fields.map(d=>f(d[0],d[1])).join('')}</div>`;
+ return`<section class="card"><div class="row" style="margin-bottom:10px">${ic(t.icon)}<b>${t.name}</b><div class="sp"></div><button class="icon del" data-del="${i}" aria-label="حذف بخش">${ic('trash')}</button></div>${body}<div class="hint" id="b${i}">${baseText(s)}</div></section>`;
+}
+
+const VIEWS=[
+ ()=>`${S.sections.map(secCard).join('')}
+ <div class="card"><h2>${ic('plus')} ${S.sections.length?'افزودن بخش دیگر':'چه کاری داری؟'}</h2><div class="types">${Object.entries(TYPES).map(([k,t])=>`<button data-add="${k}">${ic(t.icon)}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div>
+ <p class="hint">می‌توانی چند بخش اضافه کنی؛ متریال‌ها با هم جمع می‌شوند و بعد شاخه و بسته حساب می‌شود.</p></div>`,
+
+ ()=>{const L=lines();return`<div class="card noprint"><div class="grid">${field('درصد پرت مصالح',S.waste,'data-g="waste"')}<label>واحد پول<select data-g="cur"><option>تومان</option><option ${S.cur==='ریال'?'selected':''}>ریال</option></select></label></div></div>
+ ${L.length?'':'<div class="card empty">اول در تب «متراژ» یک بخش اضافه کن و اندازه‌ها را بنویس.</div>'}
+ ${L.map(l=>{const cu=S.custom.some(c=>c.id===l.id),d=`data-id="${l.id}"`;return`<div class="card mat"><div class="head"><b>${esc(l.m.name)}</b><span class="chip num" id="n-${l.id}">${fmt(l.n,2)} ${esc(l.m.unit)}</span>${cu?`<button class="icon del" data-rm="${l.id}" aria-label="حذف قلم">${ic('trash')}</button>`:''}</div>
+ ${cu?`<div class="grid" style="margin-bottom:10px">${field('نام قلم',l.m.name,`${d} data-m="name"`,false)}${field('واحد',l.m.unit,`${d} data-m="unit"`,false)}${field('نام بسته',l.m.pname,`${d} data-m="pname"`,false)}</div>`:''}
+ <div class="grid">${field(`قیمت هر ${esc(l.m.pname)} (${S.cur})`,l.m.price?fmt(l.m.price):'',`${d} data-m="price" placeholder="0"`)}
+ ${field(`مقدار در هر ${esc(l.m.pname)} (${esc(l.m.unit)})`,l.m.pack,`${d} data-m="pack"`)}</div>
+ <div class="seg"><button data-mode="full" ${d} class="${l.m.mode==='full'?'on':''}">${esc(l.m.pname)} کامل</button><button data-mode="part" ${d} class="${l.m.mode==='part'?'on':''}">به اندازه مصرف</button></div>
+ <details ${S.over[l.id]!==undefined?'open':''}><summary>ویرایش دستی مقدار مورد نیاز</summary><div class="row"><div style="flex:1">${field(`مقدار (${esc(l.m.unit)})`,S.over[l.id]??'',`${d} data-over="1" placeholder="خودکار: ${fmt(l.auto,2)}"`)}</div><button class="icon" data-auto="${l.id}" aria-label="برگشت به محاسبه خودکار" style="margin-top:20px">${ic('reset')}</button></div></details>
+ <div class="res"><span>خرید: <b class="num" id="p-${l.id}">${buyText(l)}</b></span><strong class="num" id="c-${l.id}">${fmt(l.cost)}</strong></div></div>`}).join('')}
+ <button id="addm" style="width:100%">${ic('plus')} افزودن قلم دلخواه</button>`},
+
+ ()=>{const L=lines().filter(l=>l.n>0);if(!L.length)return'<div class="card empty">هنوز متریالی برای فاکتور وجود ندارد.</div>';
+  const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long'}).format(new Date());
+  return`<div class="card"><h2>${ic('file')} برآورد متریال کناف <span class="sp"></span><small>${date}</small></h2>
+  <p class="hint">${S.sections.map(s=>`${TYPES[s.type].name}${s.type==='manual'?'':' — '+baseText(s)}`).join('<br>')}</p>
+  <div class="tbl"><table><thead><tr><th>#</th><th>شرح</th><th>خرید</th><th>فی (${S.cur})</th><th>مبلغ</th></tr></thead><tbody>
+  ${L.map((l,i)=>`<tr><td>${fmt(i+1)}</td><td>${esc(l.m.name)}<small>نیاز: ${fmt(l.n,2)} ${esc(l.m.unit)}</small></td><td class="num">${buyText(l)}</td><td class="num">${fmt(l.m.price)}<small>هر ${esc(l.m.pname)}${l.pack!==1?` (${fmt(l.pack,2)} ${esc(l.m.unit)})`:''}</small></td><td class="num">${fmt(l.cost)}</td></tr>`).join('')}
+  </tbody></table></div><div class="grand"><span>جمع کل متریال</span><span class="num">${fmt(sum(L))} ${S.cur}</span></div>
+  ${L.some(l=>!toNum(l.m.price))?'<p class="hint" style="color:var(--danger)">توجه: بعضی اقلام قیمت ندارند و در جمع صفر حساب شده‌اند.</p>':''}
+  <p class="hint">مقادیر برآوردی هستند و دستمزد را شامل نمی‌شوند.</p></div>
+  <div class="row noprint"><button class="primary" id="print">${ic('print')} چاپ / PDF</button><button id="copy">${ic('copy')} کپی متن</button></div>`},
+
+ ()=>`<div class="card"><p class="hint" style="margin:0">ضرایب تقریبی و رایج‌اند و بسته به نقشه، فاصله سازه و روش اجرا فرق می‌کنند. با تجربه کارگاهی خودت تنظیمشان کن. ضریب پشم سنگ برای فعال شدن باید ۱ شود.</p></div>
+ ${Object.entries(TYPES).filter(([k])=>k!=='manual').map(([k,t])=>`<div class="card"><details><summary style="margin:0;font-size:14px;color:var(--text)">${t.name}</summary><div class="grid" style="margin-top:10px">${t.rows.map((r,i)=>field(`${r[0]==='edge'?'سازه دور سقف':MATS[r[0]].name}<br>${BN[r[2]]}`,coef(k,i),`data-c="${k}.${i}"`)).join('')}</div></details></div>`).join('')}
+ <div class="row"><button id="rc">${ic('reset')} ضرایب پیش‌فرض</button><button class="del" id="wipe">${ic('trash')} پاک کردن پروژه (قیمت‌ها می‌ماند)</button></div>`
+];
+const TABS=[['ruler','متراژ'],['tag','قیمت‌ها'],['file','فاکتور'],['sliders','ضرایب']];
+
+function render(keep){
+ const y=scrollY;
+ document.documentElement.dataset.theme=S.theme;
+ $('#nav').innerHTML=TABS.map((t,i)=>`<button data-tab="${i}" class="${S.tab===i?'on':''}">${ic(t[0])}${t[1]}</button>`).join('');
+ $('#view').innerHTML=VIEWS[S.tab]();
+ if(keep)$('#view').querySelectorAll('.card').forEach(c=>c.style.animation='none');
+ $('#next').innerHTML=(['قیمت‌گذاری','مشاهده فاکتور','برگشت به متراژ','برگشت به متراژ'][S.tab])+ic('left');
+ totals();save();scrollTo(0,keep?y:0);
+}
+const go=t=>{S.tab=t;render()};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
+
+document.addEventListener('input',e=>{
+ const t=e.target,d=t.dataset;
+ if(d.s!==undefined){const s=S.sections[d.s];s.p[d.k]=t.value;$('#b'+d.s).textContent=baseText(s)}
+ else if(d.g){S[d.g]=d.g==='waste'?toNum(t.value):t.value}
+ else if(d.c){if(t.value==='')delete S.coef[d.c];else S.coef[d.c]=toNum(t.value)}
+ else if(d.over){if(t.value==='')delete S.over[d.id];else S.over[d.id]=t.value}
+ else if(d.m){
+  let v=t.value;
+  if(d.m==='price'){v=toNum(v);t.value=v?fmt(v):''}
+  S.mats[d.id]=Object.assign(S.mats[d.id]||{},{[d.m]:v});
+ }else return;
+ totals().forEach(l=>{const c=document.getElementById('c-'+l.id);if(!c)return;c.textContent=fmt(l.cost);document.getElementById('p-'+l.id).innerHTML=buyText(l);document.getElementById('n-'+l.id).textContent=`${fmt(l.n,2)} ${l.m.unit}`});
+ save();
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.g==='cur'||d.m==='pname'||d.m==='unit')render(true)});
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab!==undefined)go(+d.tab);
+ else if(b.id==='next')go([1,2,0,0][S.tab]);
+ else if(b.id==='theme'){S.theme=S.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=S.theme;save()}
+ else if(d.add){const p={};(TYPES[d.add].fields||[]).forEach(f=>{if(f[2]!==undefined&&!['len','hei'].includes(f[0]))p[f[0]]=f[2]});S.sections.push({type:d.add,p});render(true);const c=document.getElementById('b'+(S.sections.length-1)).closest('.card');c.style.animation='';c.scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(d.del!==undefined){if(confirm('این بخش حذف شود؟')){S.sections.splice(+d.del,1);render(true)}}
+ else if(d.by){S.sections[d.i2].p.by=d.by;render(true)}
+ else if(d.mode){S.mats[d.id]=Object.assign(S.mats[d.id]||{},{mode:d.mode});render(true)}
+ else if(d.auto){delete S.over[d.auto];render(true)}
+ else if(b.id==='addm'){const id='x'+Date.now();S.custom.push(Object.assign({id},M('قلم جدید','عدد',1,'عدد','part')));S.over[id]='1';render(true)}
+ else if(d.rm){S.custom=S.custom.filter(c=>c.id!==d.rm);delete S.over[d.rm];delete S.mats[d.rm];render(true)}
+ else if(b.id==='print')print();
+ else if(b.id==='copy'){const L=lines().filter(l=>l.n>0),div=document.createElement('div');
+  const text=['برآورد متریال کناف',...L.map(l=>{div.innerHTML=buyText(l);return`• ${l.m.name}: ${div.textContent} = ${fmt(l.cost)} ${S.cur}`}),`جمع کل: ${fmt(sum(L))} ${S.cur}`].join('\n');
+  const old=()=>{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'کپی شد':'کپی انجام نشد')};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(()=>toast('کپی شد'),old):old()}
+ else if(b.id==='rc'){S.coef={};render(true);toast('ضرایب برگشت')}
+ else if(b.id==='wipe'){if(confirm('بخش‌ها و مقدارهای دستی پاک شوند؟')){S.sections=[];S.over={};S.custom=[];go(0)}}
+});
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));
+render();
+</script>
+</body>
+</html>
