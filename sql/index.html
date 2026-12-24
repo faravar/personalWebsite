@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کوئری‌ساز SQL Server</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1022;--card:rgba(255,255,255,.05);--line:rgba(212,175,95,.22);--tx:#e9edf7;--mut:#96a0ba;--ac:#d4af5f;--field:#121a33;--bad:#ff7b7b}
+[data-theme=light]{--bg:#f3f1ea;--card:rgba(255,255,255,.75);--line:rgba(30,45,90,.15);--tx:#182142;--mut:#5d6785;--ac:#8a6a1c;--field:#fff;--bad:#c02b2b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:radial-gradient(900px 500px at 80% -10%,rgba(212,175,95,.14),transparent),var(--bg);color:var(--tx);min-height:100vh;padding:16px;line-height:1.8}
+.wrap{max-width:860px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:1.25rem}h3{font-size:.95rem;margin-bottom:8px;color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;backdrop-filter:blur(12px);animation:in .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:7px 11px;transition:.18s ease-in-out;min-width:0}
+button{cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+button:hover{border-color:var(--ac);transform:translateY(-1px)}button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.pri,.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav{margin-bottom:12px}nav button{flex:1}
+.row{margin-bottom:8px}.row>select,.row>input{flex:1 1 130px}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+textarea{width:100%;min-height:120px;direction:ltr;font-family:'JetBrains Mono',monospace;font-size:.8rem}
+pre{direction:ltr;text-align:left;font-family:'JetBrains Mono',monospace;font-size:.82rem;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;white-space:pre;margin-bottom:8px}
+.cols{max-height:260px;overflow:auto}
+.col{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}.col:hover{background:var(--card)}
+.col label{direction:ltr;cursor:pointer;display:flex;gap:8px;font-size:.85rem;overflow-wrap:anywhere}
+.col select{padding:2px 6px;font-size:.8rem}
+.mut{color:var(--mut);font-size:.85rem}.warn{color:var(--bad);font-weight:600;margin-bottom:8px}
+summary{cursor:pointer;color:var(--ac);font-weight:600}details>*+*{margin-top:8px}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:14px}
+#toast{position:fixed;bottom:18px;left:50%;translate:-50%;opacity:0;pointer-events:none;background:var(--ac);color:var(--bg);padding:6px 18px;border-radius:99px;transition:.25s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>کوئری‌ساز SQL Server</h1><button id="theme" aria-label="تغییر تم"></button></header>
+<nav id="tabs"></nav>
+<main id="app"></main>
+<footer>طراحی و توسعه: فرهاد کریم‌زاده</footer>
+</div>
+<div id="toast"></div>
+<script>
+const svg=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+const I={copy:svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),plus:svg('<path d="M12 5v14M5 12h14"/>'),x:svg('<path d="M18 6 6 18M6 6l12 12"/>'),save:svg('<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>'),sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>'),db:svg('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>')};
+
+const SCRIPT=`SELECT s.name, o.name, c.name, TYPE_NAME(c.system_type_id),
+       ISNULL(rs.name + '.' + ro.name + '.' + rc.name, '')
+FROM sys.objects o
+JOIN sys.schemas s ON s.schema_id = o.schema_id
+JOIN sys.columns c ON c.object_id = o.object_id
+LEFT JOIN sys.foreign_key_columns f
+       ON f.parent_object_id = c.object_id AND f.parent_column_id = c.column_id
+LEFT JOIN sys.objects ro ON ro.object_id = f.referenced_object_id
+LEFT JOIN sys.schemas rs ON rs.schema_id = ro.schema_id
+LEFT JOIN sys.columns rc
+       ON rc.object_id = f.referenced_object_id AND rc.column_id = f.referenced_column_id
+WHERE o.type IN ('U','V') AND o.is_ms_shipped = 0
+ORDER BY s.name, o.name, c.column_id;`;
+
+const DEMO=`dbo\tCustomers\tId\tint\t
+dbo\tCustomers\tFullName\tnvarchar\t
+dbo\tCustomers\tCity\tnvarchar\t
+dbo\tOrders\tId\tint\t
+dbo\tOrders\tCustomerId\tint\tdbo.Customers.Id
+dbo\tOrders\tAmount\tdecimal\t
+dbo\tOrders\tOrderDate\tdate\t`;
+
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const q=n=>'['+String(n).replace(/]/g,']]')+']';
+const blank=(t='')=>({type:'SELECT',table:t,joins:[],cols:{},conds:[],logic:'AND',order:'',dir:'ASC',top:100,distinct:false,count:false,vals:{},all:false});
+let schema=load('qb_schema',{}), saved=load('qb_saved',[]), tab=Object.keys(schema).length?'build':'db', S=blank(Object.keys(schema)[0]);
+
+function parseSchema(text){
+  const out={};
+  const add=(t,n,type='',fk='')=>{const a=out[t]??=[];if(!a.some(c=>c.n===n))a.push({n,type:type.toLowerCase(),fk})};
+  for(const line of text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)){
+    const p=line.split('\t').map(x=>x.trim());
+    if(p.length>=4) add(p[0]+'.'+p[1],p[2],p[3],p[4]==='NULL'?'':p[4]);
+    else if(line.includes(':')){
+      let [t,c]=line.split(/:(.*)/s); t=t.trim(); if(!t.includes('.'))t='dbo.'+t;
+      c.split(/[,،]/).map(x=>x.trim()).filter(Boolean).forEach(n=>add(t,n));
+    }
+  }
+  return out;
+}
+
+const tables=()=>[S.table,...(S.type==='SELECT'?S.joins.map(j=>j.table):[])];
+const allCols=()=>tables().flatMap((t,i)=>(schema[t]||[]).map(c=>({...c,key:i+'|'+c.n,label:t.split('.')[1]+'.'+c.n})));
+const aliased=()=>S.type==='SELECT'&&S.joins.length;
+const ref=key=>{const [i,n]=key.split(/\|(.*)/s);return (aliased()?'t'+i+'.':'')+q(n)};
+const tname=t=>t.split(/\.(.*)/s).slice(0,2).map(q).join('.');
+const latin=v=>v.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.');
+function lit(v,type){
+  v=String(v).trim();
+  const numeric=/int|decimal|numeric|float|real|money|bit/.test(type);
+  if((numeric||!type)&&/^-?(0|[1-9]\d*)(\.\d+)?$/.test(latin(v))) return latin(v);
+  if(/date|time/.test(type)) v=latin(v);
+  return "N'"+v.replace(/'/g,"''")+"'";
+}
+const OPS={'=':'برابر','<>':'نابرابر','>':'بزرگ‌تر از','>=':'بزرگ‌تر یا مساوی','<':'کوچک‌تر از','<=':'کوچک‌تر یا مساوی',has:'شامل',starts:'شروع می‌شود با',in:'یکی از (با ویرگول)',between:'بین',null:'خالی است',notnull:'خالی نیست'};
+
+function whereParts(){
+  const cols=allCols();
+  return S.conds.map(c=>{
+    const col=cols.find(x=>x.key===c.col); if(!col) return null;
+    const r=ref(col.key), v=c.v.trim();
+    if(c.op==='null') return r+' IS NULL';
+    if(c.op==='notnull') return r+' IS NOT NULL';
+    if(!v) return null;
+    if(c.op==='has'||c.op==='starts'){
+      const s=v.replace(/'/g,"''").replace(/[[%_]/g,'[$&]');
+      return `${r} LIKE N'${c.op==='has'?'%':''}${s}%'`;
+    }
+    if(c.op==='in'){const l=v.split(/[,،]/).map(x=>x.trim()).filter(Boolean);return l.length?`${r} IN (${l.map(x=>lit(x,col.type)).join(', ')})`:null}
+    if(c.op==='between') return c.v2.trim()?`${r} BETWEEN ${lit(v,col.type)} AND ${lit(c.v2,col.type)}`:null;
+    return `${r} ${c.op} ${lit(v,col.type)}`;
+  });
+}
+
+function build(){
+  if(!schema[S.table]) return {sql:'',note:'اول یک جدول انتخاب کن.'};
+  const parts=whereParts();
+  if(parts.includes(null)) return {sql:'',note:'یکی از شرط‌ها ناقص است؛ مقدارش را پر کن یا حذفش کن.'};
+  const where=parts.length?'\nWHERE '+parts.join('\n  '+S.logic+' '):'';
+  const cols=allCols(), short=S.table.split('.')[1];
+
+  if(S.type==='SELECT'){
+    if(S.joins.some(j=>!j.left||!j.right)) return {sql:'',note:'ستون‌های اتصال (JOIN) را کامل کن.'};
+    const picked=cols.filter(c=>c.key in S.cols), agg=S.count||picked.some(c=>S.cols[c.key]);
+    const sel=picked.map(c=>{const f=S.cols[c.key];return f?`${f}(${ref(c.key)}) AS ${q(f+'_'+c.n)}`:ref(c.key)});
+    if(S.count) sel.push('COUNT(*) AS [Total]');
+    const group=agg?picked.filter(c=>!S.cols[c.key]).map(c=>ref(c.key)):[];
+    let sql='SELECT '+(S.distinct?'DISTINCT ':'')+(S.top>0?`TOP (${Math.floor(S.top)}) `:'')+'\n       '+(sel.join(',\n       ')||'*');
+    sql+='\nFROM '+tname(S.table)+(S.joins.length?' AS t0':'');
+    S.joins.forEach((j,i)=>sql+=`\n${j.kind} JOIN ${tname(j.table)} AS t${i+1}\n  ON ${ref(j.left)} = ${ref((i+1)+'|'+j.right)}`);
+    sql+=where;
+    if(group.length) sql+='\nGROUP BY '+group.join(', ');
+    const o=cols.find(c=>c.key===S.order);
+    if(o){
+      let e=ref(o.key);
+      if(agg||S.distinct){
+        const inSel=o.key in S.cols, f=S.cols[o.key];
+        if(inSel&&f) e=q(f+'_'+o.n);
+        else if(!inSel&&(agg||picked.length)) return {sql:'',note:'در حالت گروه‌بندی یا بدون تکرار، ستون مرتب‌سازی باید جزو ستون‌های انتخابی باشد.'};
+      }
+      sql+=`\nORDER BY ${e} ${S.dir}`;
+    }
+    let note=`از جدول ${short} ${S.top>0?'حداکثر '+S.top+' ردیف':'همه ردیف‌ها'} را می‌خواند`;
+    if(S.joins.length) note+=`، با ${S.joins.length} جدول متصل`;
+    if(parts.length) note+=`، با ${parts.length} شرط`;
+    if(group.length) note+='، و نتیجه را گروه‌بندی می‌کند';
+    return {sql:sql+';',note:note+'.'};
+  }
+
+  const vals=(schema[S.table]).filter(c=>c.n in S.vals);
+  const v=c=>S.vals[c.n].trim().toUpperCase()==='NULL'?'NULL':lit(S.vals[c.n],c.type);
+  if(S.type!=='DELETE'&&!vals.length) return {sql:'',note:'حداقل یک ستون را تیک بزن و مقدار بده.'};
+  if(S.type!=='INSERT'&&!parts.length&&!S.all) return {sql:'',note:'بدون شرط، همه ردیف‌های جدول تغییر می‌کنند.',danger:true};
+  let st=S.type==='INSERT'?`INSERT INTO ${tname(S.table)} (${vals.map(c=>q(c.n)).join(', ')})\nVALUES (${vals.map(v).join(', ')});`
+    :S.type==='UPDATE'?`UPDATE ${tname(S.table)}\nSET ${vals.map(c=>q(c.n)+' = '+v(c)).join(',\n    ')}${where};`
+    :`DELETE FROM ${tname(S.table)}${where};`;
+  return {sql:`BEGIN TRANSACTION;\n\n${st}\nSELECT @@ROWCOUNT AS [AffectedRows];\n\nROLLBACK TRANSACTION;\n-- اگر تعداد ردیف درست بود، ROLLBACK را با COMMIT عوض کن`,
+    note:'آزمایشی اجرا می‌شود و تغییرات برمی‌گردد. تعداد ردیف‌ها را ببین، بعد ROLLBACK را با COMMIT عوض کن.',danger:!parts.length&&S.type!=='INSERT'};
+}
+
+const $=s=>document.querySelector(s);
+const opts=(list,val,empty)=>(empty!==undefined?`<option value="">${empty}</option>`:'')+list.map(([v,l])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(l)}</option>`).join('');
+const sel=(k,list,val,empty,label='')=>`<select data-k="${k}" aria-label="${label}">${opts(list,val,empty)}</select>`;
+
+function viewBuild(){
+  const names=Object.keys(schema).map(t=>[t,t]);
+  if(!names.length) return `<div class="card">هنوز جدولی وارد نشده. به تب «جدول‌ها» برو.</div>`;
+  const cols=allCols(), cl=cols.map(c=>[c.key,c.label]), isSel=S.type==='SELECT';
+  let h=`<div class="card"><h3>۱. چه کاری؟ روی کدام جدول؟</h3><div class="row">
+  ${sel('type',[['SELECT','نمایش (SELECT)'],['INSERT','افزودن (INSERT)'],['UPDATE','ویرایش (UPDATE)'],['DELETE','حذف (DELETE)']],S.type,undefined,'نوع')}${sel('table',names,S.table,undefined,'جدول')}</div></div>`;
+  if(isSel){
+    h+=`<div class="card"><h3>۲. اتصال جدول دیگر (اختیاری)</h3>`+S.joins.map((j,i)=>{
+      const left=cols.filter(c=>+c.key.split('|')[0]<=i).map(c=>[c.key,c.label]);
+      return `<div class="row">${sel(`joins.${i}.kind`,[['INNER','فقط مشترک‌ها'],['LEFT','همه جدول قبلی']],j.kind)}${sel(`joins.${i}.table`,names,j.table)}${sel(`joins.${i}.left`,left,j.left,'ستون قبلی')}${sel(`joins.${i}.right`,(schema[j.table]||[]).map(c=>[c.n,c.n]),j.right,'ستون جدول جدید')}<button data-act="deljoin" data-i="${i}" aria-label="حذف">${I.x}</button></div>`}).join('')
+      +`<button data-act="join">${I.plus}اتصال</button></div>
+    <div class="card"><h3>۳. ستون‌ها (هیچ‌کدام = همه)</h3><div class="cols">`+cols.map(c=>`<div class="col"><label><input type="checkbox" data-col="${esc(c.key)}" ${c.key in S.cols?'checked':''}>${esc(c.label)}</label>${c.key in S.cols?`<select data-agg="${esc(c.key)}">${opts([['COUNT','تعداد'],['SUM','جمع'],['AVG','میانگین'],['MIN','کمترین'],['MAX','بیشترین']],S.cols[c.key],'خود مقدار')}</select>`:''}</div>`).join('')+'</div></div>';
+  }else if(S.type!=='DELETE'){
+    h+=`<div class="card"><h3>۲. مقدارهای جدید (برای خالی، NULL بنویس)</h3><div class="cols">`+schema[S.table].map(c=>`<div class="col"><label><input type="checkbox" data-val="${esc(c.n)}" ${c.n in S.vals?'checked':''}>${esc(c.n)}</label>${c.n in S.vals?`<input data-k="vals.${esc(c.n)}" value="${esc(S.vals[c.n])}">`:''}</div>`).join('')+'</div></div>';
+  }
+  if(S.type!=='INSERT'){
+    h+=`<div class="card"><h3>شرط‌ها</h3>${S.conds.length>1?`<div class="row">${sel('logic',[['AND','همه شرط‌ها برقرار باشند'],['OR','حداقل یکی برقرار باشد']],S.logic)}</div>`:''}`+S.conds.map((c,i)=>`<div class="row">${sel(`conds.${i}.col`,cl,c.col,'ستون')}${sel(`conds.${i}.op`,Object.entries(OPS),c.op)}${/null/.test(c.op)?'':`<input data-k="conds.${i}.v" value="${esc(c.v)}" placeholder="مقدار">`}${c.op==='between'?`<input data-k="conds.${i}.v2" value="${esc(c.v2)}" placeholder="تا">`:''}<button data-act="delcond" data-i="${i}" aria-label="حذف">${I.x}</button></div>`).join('')
+    +`<button data-act="cond">${I.plus}شرط</button>${isSel?'':`<label class="row warn"><input type="checkbox" data-flag="all" ${S.all?'checked':''}> می‌خواهم بدون شرط روی همه ردیف‌ها اعمال شود</label>`}</div>`;
+  }
+  if(isSel) h+=`<div class="card"><h3>مرتب‌سازی و تعداد</h3><div class="row">${sel('order',cl,S.order,'بدون مرتب‌سازی')}${sel('dir',[['ASC','صعودی'],['DESC','نزولی']],S.dir)}<input type="number" min="0" data-k="top" value="${S.top}" aria-label="حداکثر ردیف" title="۰ = همه"></div><div class="row"><label><input type="checkbox" data-flag="distinct" ${S.distinct?'checked':''}> بدون تکرار</label><label><input type="checkbox" data-flag="count" ${S.count?'checked':''}> شمارش ردیف‌ها</label></div></div>`;
+  return h+`<div class="card" id="out"></div>`;
+}
+
+function output(){
+  const el=$('#out'); if(!el) return;
+  const r=build();
+  el.innerHTML=`<h3>کد آماده</h3><p class="${r.danger?'warn':'mut'}">${esc(r.note)}</p>`+(r.sql?`<pre>${esc(r.sql)}</pre><div class="row"><button class="pri" data-act="copy">${I.copy}کپی</button><input id="qname" placeholder="اسم برای ذخیره"><button data-act="save">${I.save}ذخیره</button></div>`:'');
+}
+
+const viewDb=()=>`<div class="card"><h3>${'گرفتن اسم جدول‌ها'}</h3><p class="mut">این اسکریپت فقط می‌خواند. در SSMS اجرا کن، روی نتیجه Ctrl+A و Ctrl+C بزن و پایین Paste کن.</p><details><summary>نمایش اسکریپت</summary><pre>${esc(SCRIPT)}</pre></details><div class="row"><button data-act="script">${I.copy}کپی اسکریپت</button></div></div>
+<div class="card"><h3>وارد کردن</h3><p class="mut">نتیجه اسکریپت، یا دستی هر جدول در یک خط: <bdi dir="ltr">Users: Id, Name, City</bdi></p><textarea id="schema"></textarea><div class="row"><button class="pri" data-act="import">${I.db}وارد کن</button><button data-act="demo">نمونه آزمایشی</button></div><p class="mut">${Object.keys(schema).length} جدول وارد شده. اطلاعات فقط در همین مرورگر می‌ماند.</p></div>`;
+
+const viewSaved=()=>saved.length?saved.map((s,i)=>`<div class="card"><h3>${esc(s.name)}</h3><pre>${esc(s.sql)}</pre><div class="row"><button data-act="copysaved" data-i="${i}">${I.copy}کپی</button><button data-act="open" data-i="${i}">باز کردن</button><button data-act="delsaved" data-i="${i}">${I.x}حذف</button></div></div>`).join(''):'<div class="card">هنوز کوئری ذخیره نکرده‌ای.</div>';
+
+function render(){
+  const y=scrollY, cy=$('.cols')?.scrollTop||0;
+  $('#tabs').innerHTML=[['db','جدول‌ها'],['build','ساخت کوئری'],['saved','ذخیره‌شده']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('');
+  $('#app').innerHTML=tab==='db'?viewDb():tab==='saved'?viewSaved():viewBuild();
+  output(); scrollTo(0,y); if($('.cols'))$('.cols').scrollTop=cy;
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',1500)}
+function copy(text){
+  const fallback=()=>{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'کپی شد':'کپی نشد؛ دستی انتخاب کن')};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(()=>toast('کپی شد'),fallback):fallback();
+}
+function autoJoin(j,i){
+  const prev=[S.table,...S.joins.slice(0,i).map(x=>x.table)];
+  j.left=j.right='';
+  prev.forEach((t,p)=>{if(j.left)return;
+    for(const c of schema[t]||[]) if(c.fk.startsWith(j.table+'.')){j.left=p+'|'+c.n;j.right=c.fk.slice(j.table.length+1);return}
+    for(const c of schema[j.table]||[]) if(c.fk.startsWith(t+'.')){j.left=p+'|'+c.fk.slice(t.length+1);j.right=c.n;return}
+  });
+}
+
+document.addEventListener('input',e=>{
+  const k=e.target.dataset.k; if(!k||e.target.tagName!=='INPUT') return;
+  const p=k.startsWith('vals.')?['vals',k.slice(5)]:k.split('.');
+  let o=S; while(p.length>1) o=o[p.shift()];
+  o[p[0]]=k==='top'?+e.target.value:e.target.value; output();
+});
+document.addEventListener('change',e=>{
+  const t=e.target, d=t.dataset;
+  if(d.col){t.checked?S.cols[d.col]='':delete S.cols[d.col]}
+  else if(d.agg) S.cols[d.agg]=t.value;
+  else if(d.val!==undefined){t.checked?S.vals[d.val]='':delete S.vals[d.val]}
+  else if(d.flag) S[d.flag]=t.checked;
+  else if(d.k&&t.tagName==='SELECT'){
+    if(d.k==='table') S={...blank(t.value),type:S.type};
+    else if(d.k==='type') S={...blank(S.table),type:t.value};
+    else{
+      const p=d.k.split('.'); let o=S; while(p.length>1) o=o[p.shift()]; o[p[0]]=t.value;
+      const m=d.k.match(/^joins\.(\d+)\.table$/);
+      if(m){const i=+m[1];autoJoin(S.joins[i],i);S.joins.length=i+1;S.cols={};S.conds=[];S.order=''}
+    }
+  }else return;
+  render();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const {act,i,tab:tb}=b.dataset;
+  if(b.id==='theme'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';store('qb_theme',r.dataset.theme);return}
+  if(tb){tab=tb;render();return}
+  if(act==='copy') return copy(build().sql);
+  if(act==='script') return copy(SCRIPT);
+  if(act==='copysaved') return copy(saved[i].sql);
+  if(act==='import'||act==='demo'){
+    const s=parseSchema(act==='demo'?DEMO:$('#schema').value);
+    if(!Object.keys(s).length) return toast('جدولی پیدا نشد');
+    schema=s;store('qb_schema',s);S=blank(Object.keys(s)[0]);tab='build';
+  }
+  else if(act==='join'){const t=Object.keys(schema).find(t=>!tables().includes(t))||S.table;const j={kind:'INNER',table:t};autoJoin(j,S.joins.length);S.joins.push(j)}
+  else if(act==='deljoin'){S.joins.length=+i;S.cols={};S.conds=[];S.order=''}
+  else if(act==='cond') S.conds.push({col:'',op:'=',v:'',v2:''});
+  else if(act==='delcond') S.conds.splice(i,1);
+  else if(act==='save'){saved.unshift({name:$('#qname').value.trim()||'کوئری '+(saved.length+1),sql:build().sql,state:structuredClone(S)});store('qb_saved',saved);return toast('ذخیره شد')}
+  else if(act==='open'){if(!schema[saved[i].state.table]) return toast('جدول این کوئری وارد نشده');S=structuredClone(saved[i].state);tab='build'}
+  else if(act==='delsaved'){if(!confirm('حذف شود؟'))return;saved.splice(i,1);store('qb_saved',saved)}
+  else return;
+  render();
+});
+document.documentElement.dataset.theme=load('qb_theme','dark');
+$('#theme').innerHTML=I.sun;
+render();
+</script>
+</body>
+</html>
