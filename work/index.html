@@ -83,6 +83,22 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:16px}footer a{co
 .empty{color:var(--mu);text-align:center;padding:18px 6px;font-size:12px}
 @media(max-width:520px){.clock{grid-template-columns:minmax(0,1fr)}}
 @media print{body{background:#fff;color:#000}:root,[data-theme]{--mu:#444;--line:#ccc;--solid:#fff;--card:#fff;--gold:#7a5a12;--gold2:#a97a1f}header,nav,.noprint,footer,#toast{display:none!important}.panel{border:0;backdrop-filter:none;padding:0}.tbl{max-height:none;overflow:visible}th{position:static}td,th{white-space:normal}}
+.ed-bar{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-radius:12px 12px 0 0;background:var(--card)}
+.ed-bar .btn{padding:0;min-width:34px;height:34px;justify-content:center;border-radius:8px}.ed-bar .btn.on{border-color:var(--gold);color:var(--gold);background:rgba(227,183,95,.14)}
+.ed-bar select{width:auto;height:34px;padding:0 8px;border-radius:8px}
+.ed-bar hr{border:0;border-inline-start:1px solid var(--line);margin:4px 2px}
+.ed{min-height:220px;max-height:520px;overflow:auto;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px;outline:none;line-height:2;overflow-wrap:anywhere;transition:.2s}
+.ed:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,183,95,.18)}
+.ed.blank:not(:focus)::before{content:attr(data-ph);color:var(--mu);float:right;pointer-events:none}
+.ed h2{font-size:19px}.ed h3{font-size:16px}.ed ul,.ed ol{padding-inline-start:24px}.ed a{color:var(--blue);cursor:pointer}
+.ed blockquote{border-inline-start:3px solid var(--gold);padding-inline-start:10px;color:var(--mu)}
+.ed pre{direction:ltr;text-align:left;background:var(--solid);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}
+.ed mark{background:rgba(227,183,95,.4);color:inherit}.ed table{margin:6px 0;table-layout:fixed}.ed td{border:1px solid var(--line);white-space:normal;min-width:60px}
+.ed ul.chk{list-style:none}.ed ul.chk li{position:relative;cursor:text}
+.ed ul.chk li::before{content:'';position:absolute;inset-inline-start:-23px;top:7px;width:15px;height:15px;border:1.5px solid var(--mu);border-radius:4px;cursor:pointer}
+.ed ul.chk li[data-done]{color:var(--mu);text-decoration:line-through}.ed ul.chk li[data-done]::before{content:'✓';background:var(--ok);border-color:var(--ok);color:#fff;font-size:12px;line-height:13px;text-align:center}
+.marks u.n{background:var(--gold)}
+@media print{body.pn *{visibility:hidden}body.pn #notePanel,body.pn #notePanel *{visibility:visible}body.pn #notePanel{display:block!important;position:absolute;inset:0 0 auto 0}body.pn #edBar,body.pn #notePrint{display:none}body.pn .ed{max-height:none;overflow:visible;border:0}body.pn #home{animation:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -124,6 +140,12 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:16px}footer a{co
         <div class="row" style="margin-bottom:10px"><b>برد کارهای این روز</b>
           <span><button class="btn sm" id="carry">انتقال کارهای مانده</button> <button class="btn sm gold" id="add">+ کار جدید</button></span></div>
         <div class="board" id="board"></div>
+      </div>
+      <div class="panel" id="notePanel">
+        <div class="row" style="margin-bottom:10px"><b id="noteT">دفترچه یادداشت</b>
+          <span><span class="badge" id="noteInfo"></span> <button class="btn sm" id="notePrint">چاپ / PDF</button></span></div>
+        <div class="ed-bar" id="edBar" role="toolbar" aria-label="ابزارهای یادداشت"></div>
+        <div class="ed" id="ed" contenteditable="true" dir="rtl" role="textbox" aria-multiline="true" aria-label="یادداشت‌های روز" data-ph="یادداشت‌های امروز را اینجا بنویس…"></div>
       </div>
     </div>
   </div>
@@ -532,7 +554,7 @@ const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرد�
 const WD=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
 const TYPES=['عادی','دورکاری','مأموریت','مرخصی','استعلاجی','تعطیل'];
 const ST={todo:'برای انجام',doing:'در حال انجام',done:'انجام شد'},PR={h:'بالا',m:'متوسط',l:'کم'};
-const KINDS={att:'حضور و غیاب',task:'کارها',proj:'خلاصه پروژه‌ها',full:'کارکرد روزانه کامل'};
+const KINDS={att:'حضور و غیاب',task:'کارها',proj:'خلاصه پروژه‌ها',full:'کارکرد روزانه کامل',note:'یادداشت‌ها'};
 const fa=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const en=v=>String(v).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -557,6 +579,33 @@ let today=toJ(new Date()),sel=today,[vy,vm]=parts(today),kind='att',editId=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),3200)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
+/* ---------- note sanitizer: notes can arrive from the cloud or a file ---------- */
+const TAGS=new Set('P DIV BR B STRONG I EM U S STRIKE H2 H3 UL OL LI BLOCKQUOTE PRE A MARK FONT SPAN TABLE TBODY TR TD HR'.split(' '));
+const NOTE_MAX=30000; /* an Excel / Sheets cell holds a limited amount of text */
+function clean(html){
+  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
+  const walk=el=>{for(const c of[...el.children]){
+    if(/^(SCRIPT|STYLE|IFRAME|OBJECT|TEMPLATE|SVG|MATH)$/i.test(c.tagName)){c.remove();continue}
+    walk(c);
+    const st=c.style,keep={};
+    if(st){if(st.textAlign)keep.textAlign=st.textAlign;if(st.color)keep.color=st.color}
+    const marked=st&&st.backgroundColor&&st.backgroundColor!=='transparent';
+    const a={href:c.getAttribute('href'),color:c.getAttribute('color'),dir:c.getAttribute('dir'),cls:c.getAttribute('class'),done:c.hasAttribute('data-done')};
+    if(!TAGS.has(c.tagName)){c.replaceWith(...c.childNodes);continue}
+    for(const n of c.getAttributeNames())c.removeAttribute(n);
+    Object.assign(c.style,keep);
+    if(marked)c.style.backgroundColor='rgba(227, 183, 95, 0.4)';
+    if(a.dir==='rtl'||a.dir==='ltr')c.setAttribute('dir',a.dir);
+    if(c.tagName==='A'&&/^(https?:|mailto:|tel:)/i.test(a.href||'')){c.href=a.href;c.target='_blank';c.rel='noopener noreferrer'}
+    if(c.tagName==='FONT'&&/^#[0-9a-f]{6}$/i.test(a.color||''))c.setAttribute('color',a.color);
+    if(c.tagName==='UL'&&a.cls==='chk')c.className='chk';
+    if(c.tagName==='LI'&&a.done)c.setAttribute('data-done','1');
+  }};
+  walk(doc.body);return doc.body.innerHTML;
+}
+const plain=h=>new DOMParser().parseFromString(String(h||'').replace(/<\/?(br|p|div|li|ul|ol|h2|h3|table|tr|td|blockquote|pre)\b[^>]*>/gi,' $& '),'text/html').body.textContent.replace(/\s+/g,' ').trim();
+const emptyDay=d=>!d.in&&!d.out&&!d.note&&!d.doc&&d.type===TYPES[0];
+
 /* ---------- Excel database ---------- */
 /* the Excel library is large, so it loads only after the page is shown */
 let xlsxJob;
@@ -569,8 +618,8 @@ addEventListener('load',()=>setTimeout(()=>needXLSX().catch(()=>{}),1500));
 function workbook(){
   const wb=XLSX.utils.book_new();
   const sheet=(name,head,rows)=>{const ws=XLSX.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map(h=>({wch:h==='عنوان'||h==='توضیح'||h==='یادداشت'?32:14}));XLSX.utils.book_append_sheet(wb,ws,name)};
-  sheet('حضور',['تاریخ','روز','ورود','خروج','کارکرد (دقیقه)','نوع روز','یادداشت'],
-    Object.keys(db.days).sort().map(k=>{const d=db.days[k];return[k,WD[wd(k)],d.in||'',d.out||'',worked(d),d.type||TYPES[0],d.note||'']}));
+  sheet('حضور',['تاریخ','روز','ورود','خروج','کارکرد (دقیقه)','نوع روز','یادداشت','دفترچه'],
+    Object.keys(db.days).sort().map(k=>{const d=db.days[k];return[k,WD[wd(k)],d.in||'',d.out||'',worked(d),d.type||TYPES[0],d.note||'',d.doc||'']}));
   sheet('کارها',['شناسه','تاریخ','عنوان','توضیح','پروژه','اولویت','وضعیت'],
     db.tasks.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.id,t.date,t.title,t.desc,t.proj,PR[t.pri],ST[t.status]]));
   sheet('تنظیمات',['کلید','مقدار'],[...Object.entries(db.set),['updated',db.updated]]);
@@ -585,7 +634,7 @@ function parseBook(buf){
   const date=v=>{const m=en(v).match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);return m?key(+m[1],+m[2],+m[3]):null};
   const time=v=>{if(typeof v==='number'){const t=Math.round(v*1440)%1440;return pad(t/60|0)+':'+pad(t%60)}const m=en(v).match(/^(\d{1,2}):(\d{2})/);return m?pad(m[1])+':'+m[2]:''};
   const code=(map,v,def)=>Object.keys(map).find(k=>map[k]===v)||def;
-  rows('حضور').forEach(r=>{const k=date(r['تاریخ']);if(k)out.days[k]={in:time(r['ورود']),out:time(r['خروج']),type:String(r['نوع روز']||TYPES[0]),note:String(r['یادداشت'])}});
+  rows('حضور').forEach(r=>{const k=date(r['تاریخ']);if(k)out.days[k]={in:time(r['ورود']),out:time(r['خروج']),type:String(r['نوع روز']||TYPES[0]),note:String(r['یادداشت']),doc:clean(r['دفترچه'])}});
   rows('کارها').forEach(r=>{const k=date(r['تاریخ']);if(k&&r['عنوان']!=='')out.tasks.push({id:String(r['شناسه']||uid()),date:k,title:String(r['عنوان']),desc:String(r['توضیح']),proj:String(r['پروژه']),pri:code(PR,r['اولویت'],'m'),status:code(ST,r['وضعیت'],'todo')})});
   rows('تنظیمات').forEach(r=>{const k=r['کلید'];if(k==='updated')out.updated=+r['مقدار']||0;else if(k in out.set)out.set[k]=typeof out.set[k]==='number'?+r['مقدار']:String(r['مقدار'])});
   return out;
@@ -610,7 +659,7 @@ const token=()=>{try{return localStorage.getItem(LS+'-token')||''}catch(e){retur
 /* flat view of the data: one record per day field, task and setting */
 function flat(){
   const o={},def=blank().set;
-  for(const[k,d]of Object.entries(db.days))for(const f of['in','out','type','note'])if(d[f]&&!(f==='type'&&d[f]===TYPES[0]))o[`d:${k}:${f}`]=d[f];
+  for(const[k,d]of Object.entries(db.days))for(const f of['in','out','type','note','doc'])if(d[f]&&!(f==='type'&&d[f]===TYPES[0]))o[`d:${k}:${f}`]=d[f];
   for(const t of db.tasks)o['t:'+t.id]={id:t.id,date:t.date,title:t.title,desc:t.desc,proj:t.proj,pri:t.pri,status:t.status};
   for(const k in def)if(db.set[k]!==def[k])o['s:'+k]=db.set[k];
   return o;
@@ -626,7 +675,7 @@ function apply(k,v){
   const[type,a,f]=k.split(':');
   if(type==='d'){
     const d=db.days[a]||{in:'',out:'',type:TYPES[0],note:''};d[f]=v??(f==='type'?TYPES[0]:'');
-    if(!d.in&&!d.out&&!d.note&&d.type===TYPES[0])delete db.days[a];else db.days[a]=d;
+    if(emptyDay(d))delete db.days[a];else db.days[a]=d;
   }else if(type==='t'){
     const i=db.tasks.findIndex(t=>t.id===a);
     if(v===null){if(i>=0)db.tasks.splice(i,1)}else if(i>=0)db.tasks[i]=v;else db.tasks.push(v);
@@ -681,8 +730,8 @@ function renderHome(){
   $('#month').textContent=MONTHS[vm-1]+' '+fa(vy);
   $('#cal').innerHTML=['ش','ی','د','س','چ','پ','ج'].map(x=>`<i>${x}</i>`).join('')+'<span></span>'.repeat(wd(keys[0]))+
     keys.map((k,i)=>{const d=db.days[k],w=worked(d),has=db.tasks.some(x=>x.date===k);
-      return`<button class="day${wd(k)===6?' fri':''}${k===today?' today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${fa(k)}"><b>${fa(i+1)}</b><em>${w?hm(w):''}</em><span class="marks">${d&&d.in?`<u class="${d.out?'':'w'}"></u>`:''}${has?'<u class="t"></u>':''}</span></button>`}).join('');
-  renderDay();
+      return`<button class="day${wd(k)===6?' fri':''}${k===today?' today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${fa(k)}"><b>${fa(i+1)}</b><em>${w?hm(w):''}</em><span class="marks">${d&&d.in?`<u class="${d.out?'':'w'}"></u>`:''}${has?'<u class="t"></u>':''}${d&&d.doc?'<u class="n"></u>':''}</span></button>`}).join('');
+  renderDay();renderNote();
 }
 function renderDay(){
   const d=db.days[sel]||{},[y,m,day]=parts(sel);
@@ -697,7 +746,7 @@ function renderDay(){
 }
 function setDay(field,val){
   const d=db.days[sel]||(db.days[sel]={in:'',out:'',type:TYPES[0],note:''});d[field]=val;
-  if(!d.in&&!d.out&&!d.note&&d.type===TYPES[0])delete db.days[sel];
+  if(emptyDay(d))delete db.days[sel];
   save();renderHome();
 }
 $('#type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
@@ -710,6 +759,96 @@ $('#cal').onclick=e=>{const b=e.target.closest('.day');if(b){sel=b.dataset.k;ren
 const shift=n=>{vm+=n;if(vm<1){vm=12;vy--}if(vm>12){vm=1;vy++}sel=key(vy,vm,1);renderHome()};
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
 $('#today').onclick=()=>{sel=today;[vy,vm]=parts(today);renderHome()};
+
+/* ---------- notebook ---------- */
+const ed=$('#ed'),bar=$('#edBar');
+const I=(cmd,label,face,val)=>`<button type="button" class="btn" data-cmd="${cmd}"${val?` data-val="${val}"`:''} title="${label}" aria-label="${label}">${face}</button>`;
+const S=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+bar.innerHTML=[
+  I('undo','برگشت',S('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-4')),I('redo','انجام دوباره',S('M15 14l5-5-5-5M20 9H9a5 5 0 000 10h4')),'<hr>',
+  '<select id="edBlock" aria-label="سبک متن"><option value="div">متن</option><option value="h2">تیتر</option><option value="h3">زیرتیتر</option><option value="blockquote">نقل‌قول</option><option value="pre">کد</option></select>',
+  I('bold','پررنگ','<b>B</b>'),I('italic','کج','<i>I</i>'),I('underline','زیرخط','<u>U</u>'),I('strikeThrough','خط‌خورده','<s>S</s>'),
+  I('hiliteColor','هایلایت','<mark style="border-radius:3px;padding:0 4px">ا</mark>'),
+  ...[['#e3b75f','طلایی'],['#4fd1a1','سبز'],['#6ea8ff','آبی'],['#f0707d','قرمز']].map(([c,n])=>I('foreColor','رنگ '+n,`<span style="width:14px;height:14px;border-radius:50%;background:${c}"></span>`,c)),'<hr>',
+  I('insertUnorderedList','فهرست نقطه‌ای',S('M9 6h11M9 12h11M9 18h11M4 6h0M4 12h0M4 18h0')),I('insertOrderedList','فهرست شماره‌ای','۱.'),
+  I('check','چک‌لیست',S('M4 4h16v16H4zM8 12l3 3 5-6')),'<hr>',
+  I('justifyRight','راست‌چین',S('M4 6h16M10 12h10M6 18h14')),I('justifyCenter','وسط‌چین',S('M4 6h16M7 12h10M5 18h14')),I('justifyLeft','چپ‌چین',S('M4 6h16M4 12h10M4 18h14')),
+  I('dir','تغییر جهت متن (فارسی / انگلیسی)','⇄'),'<hr>',
+  I('link','درج لینک',S('M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1')),
+  I('table','درج جدول',S('M3 5h18v14H3zM3 10h18M9 5v14M15 5v14')),I('insertHorizontalRule','خط جداکننده','―'),
+  I('time','درج ساعت فعلی',ic('clock')),I('clear','پاک کردن قالب‌بندی',S('M6 5h12M12 5l-3 14M4 4l16 16'))
+].join('');
+let noteTimer,noteDirty=false;
+const noteBlank=()=>!ed.textContent.trim()&&!ed.querySelector('li,table,hr');
+function noteInfo(){const t=ed.innerText.trim();ed.classList.toggle('blank',noteBlank());$('#noteInfo').textContent=fa(t?t.split(/\s+/).length:0)+' کلمه'}
+function renderNote(){
+  if(ed.dataset.day!==sel)flushNote();
+  const v=db.days[sel]?.doc||'';
+  if(ed.dataset.day!==sel||(!noteDirty&&document.activeElement!==ed&&ed.innerHTML!==v)){ed.innerHTML=clean(v);ed.dataset.day=sel}
+  $('#noteT').textContent='دفترچه یادداشت · '+fa(sel);noteInfo();
+}
+function flushNote(){
+  clearTimeout(noteTimer);if(!noteDirty)return;
+  const k=ed.dataset.day,html=noteBlank()?'':clean(ed.innerHTML);
+  if(html.length>NOTE_MAX)return toast('یادداشت این روز خیلی طولانی شده؛ بخشی را کوتاه کنید تا ذخیره شود');
+  noteDirty=false;
+  const d=db.days[k]||(db.days[k]={in:'',out:'',type:TYPES[0],note:''});d.doc=html;
+  if(emptyDay(d))delete db.days[k];
+  save();
+}
+function noteChanged(){noteDirty=true;noteInfo();clearTimeout(noteTimer);noteTimer=setTimeout(flushNote,500)}
+const node=()=>{const n=getSelection().anchorNode;return n&&ed.contains(n)?(n.nodeType===3?n.parentElement:n):null};
+const near=q=>{const e=node()?.closest(q);return e&&e!==ed&&ed.contains(e)?e:null};
+const run=(c,v)=>document.execCommand(c,false,v);
+const html=h=>run('insertHTML',h);
+function command(c,v){
+  if(!node()){ed.focus();const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r)}
+  if(c==='check'){
+    let ul=near('ul');
+    if(ul?.classList.contains('chk'))run('insertUnorderedList');
+    else{if(!ul){run('insertUnorderedList');ul=near('ul')}ul?.classList.add('chk')}
+  }else if(c==='dir'){const b=near('li,p,div,h2,h3,blockquote,td')||(run('formatBlock','div'),near('div'));if(b){const l=b.dir==='ltr';b.dir=l?'rtl':'ltr';b.style.textAlign=l?'right':'left'}}
+  else if(c==='link'){
+    const r=getSelection().getRangeAt(0).cloneRange();
+    let u=(prompt('آدرس لینک:','https://')||'').trim();if(!u||u==='https://')return;
+    if(!/^(https?:|mailto:|tel:)/i.test(u))u='https://'+u;
+    ed.focus();getSelection().removeAllRanges();getSelection().addRange(r);
+    if(r.collapsed)html(`<a href="${esc(u)}">${esc(u)}</a>&nbsp;`);else run('createLink',u);
+  }else if(c==='table')html('<table><tbody>'+('<tr>'+'<td><br></td>'.repeat(3)+'</tr>').repeat(3)+'</tbody></table><div><br></div>');
+  else if(c==='time'){const n=new Date();run('insertText',fa(pad(n.getHours())+':'+pad(n.getMinutes()))+' — ')}
+  else if(c==='clear'){run('removeFormat');run('unlink');run('formatBlock','div')}
+  else if(c==='hiliteColor')run(c,near('[style*="background"]')?'transparent':'rgba(227,183,95,.4)');
+  else run(c,v);
+  noteChanged();marks();
+}
+function marks(){
+  if(!node())return;
+  for(const b of bar.querySelectorAll('[data-cmd]')){const c=b.dataset.cmd;
+    if(/^(bold|italic|underline|strikeThrough|insert(Un)?[Oo]rderedList|justify)/.test(c))b.classList.toggle('on',document.queryCommandState(c));
+    if(c==='check')b.classList.toggle('on',!!near('ul.chk'))}
+  $('#edBlock').value=near('h2,h3,blockquote,pre')?.tagName.toLowerCase()||'div';
+}
+bar.onpointerdown=bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}; /* keep the text selection */
+bar.onclick=e=>{const b=e.target.closest('[data-cmd]');if(b)command(b.dataset.cmd,b.dataset.val)};
+let range0;
+document.addEventListener('selectionchange',()=>{if(node()){range0=getSelection().getRangeAt(0).cloneRange();marks()}});
+$('#edBlock').onchange=e=>{const v=e.target.value;ed.focus();if(range0&&ed.contains(range0.startContainer)){getSelection().removeAllRanges();getSelection().addRange(range0)}command('formatBlock',v)};
+ed.oninput=noteChanged;
+ed.onblur=()=>{flushNote();renderHome()};
+ed.onpaste=e=>{e.preventDefault();run('insertText',e.clipboardData.getData('text/plain'))};
+ed.ondrop=e=>e.preventDefault();
+ed.onclick=e=>{
+  const li=e.target.closest('ul.chk>li');
+  if(li){const r=li.getBoundingClientRect();if(e.clientX>r.right||e.clientX<r.left){li.toggleAttribute('data-done');noteChanged()}return}
+  const a=e.target.closest('a');if(a&&document.activeElement!==ed)window.open(a.href,'_blank','noopener');
+};
+ed.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();command('link')}};
+/* a new checklist line must not inherit the tick */
+ed.addEventListener('keyup',e=>{if(e.key==='Enter'){const li=near('ul.chk>li');if(li&&!li.textContent){li.removeAttribute('data-done');noteChanged()}}});
+$('#notePrint').onclick=()=>{flushNote();document.body.classList.add('pn');print()};
+addEventListener('afterprint',()=>document.body.classList.remove('pn'));
+addEventListener('pagehide',flushNote);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNote()});
 
 /* ---------- board ---------- */
 const form=$('#fTask');
@@ -756,10 +895,12 @@ function renderRep(){
   const t=totals(days),done=tasks.filter(x=>x.status==='done').length;
   const leave=days.filter(k=>['مرخصی','استعلاجی'].includes(db.days[k].type)).length;
   $('#rk').innerHTML=kpi([['کل کارکرد',hm(t.w),'var(--gold)'],['میانگین روزانه',hm(t.n?Math.round(t.w/t.n):0)],['اضافه / کسر کار',(t.bal>0?'+':'')+hm(t.bal),t.bal<0?'var(--bad)':'var(--ok)'],['مرخصی و استعلاجی',fa(leave)+' روز'],['پیشرفت کارها',fa(tasks.length?Math.round(done*100/tasks.length):0)+'٪','var(--blue)']]);
-  const dayHit=k=>{const d=db.days[k]||{};return!q||((d.note||'')+' '+(d.type||'')).toLowerCase().includes(q)};
+  const dayHit=k=>{const d=db.days[k]||{};return!q||((d.note||'')+' '+(d.type||'')+' '+plain(d.doc)).toLowerCase().includes(q)};
   let head,rows;
   if(kind==='att'){head=['تاریخ','روز','ورود','خروج','کارکرد','اضافه/کسر','نوع','یادداشت'];
     rows=days.filter(dayHit).map(k=>{const d=db.days[k],full=d.in&&d.out;return[k,WD[wd(k)],d.in||'—',d.out||'—',full?hm(worked(d)):'—',full?hm(worked(d)-required(k)):'—',d.type,d.note]})}
+  else if(kind==='note'){head=['تاریخ','روز','یادداشت','دفترچه'];
+    rows=days.filter(k=>(db.days[k].note||db.days[k].doc)&&dayHit(k)).map(k=>{const d=db.days[k];return[k,WD[wd(k)],d.note||'',plain(d.doc)]})}
   else if(kind==='task'){head=['تاریخ','عنوان','توضیح','پروژه','اولویت','وضعیت'];rows=tasks.map(x=>[x.date,x.title,x.desc,x.proj,PR[x.pri],ST[x.status]])}
   else if(kind==='proj'){head=['پروژه','کل کارها','انجام شد','در حال انجام','برای انجام','پیشرفت'];
     const g={};tasks.forEach(x=>{const p=x.proj||'بدون پروژه';g[p]=g[p]||{todo:0,doing:0,done:0};g[p][x.status]++});
@@ -769,7 +910,7 @@ function renderRep(){
     rows=ks.map(k=>{const d=db.days[k]||{},l=tasks.filter(x=>x.date===k);return[k,WD[wd(k)],d.in||'—',d.out||'—',d.in&&d.out?hm(worked(d)):'—',l.filter(x=>x.status==='done').map(x=>x.title).join('، '),l.filter(x=>x.status!=='done').map(x=>x.title).join('، ')]})}
   report={head,rows};
   $('#repT').textContent=`${KINDS[kind]} — ${db.set.name?db.set.name+' — ':''}از ${fa(a)} تا ${fa(b)}`;
-  $('#table').innerHTML=rows.length?`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>{const h=head[i];return`<td${['عنوان','توضیح','یادداشت','کارهای انجام‌شده','کارهای باز'].includes(h)?' class="wrapc"':''}>${esc(h==='تاریخ'||h==='ورود'||h==='خروج'?fa(c):c)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">در این بازه داده‌ای نیست</div>';
+  $('#table').innerHTML=rows.length?`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>{const h=head[i];return`<td${['دفترچه','عنوان','توضیح','یادداشت','کارهای انجام‌شده','کارهای باز'].includes(h)?' class="wrapc"':''}>${esc(h==='تاریخ'||h==='ورود'||h==='خروج'?fa(c):c)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">در این بازه داده‌ای نیست</div>';
   const cd=days.filter(k=>worked(db.days[k])),max=Math.max(1,...cd.map(k=>worked(db.days[k])));
   $('#chartT').textContent='نمودار ساعت کارکرد';
   $('#bars').innerHTML=cd.map(k=>`<div class="bar" title="${fa(k)} — ${hm(worked(db.days[k]))}"><div style="height:${worked(db.days[k])/max*80}%"></div>${fa(parts(k)[2])}</div>`).join('')||'<div class="empty">هنوز ورود و خروج کاملی ثبت نشده</div>';
