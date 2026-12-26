@@ -99,10 +99,26 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:16px}footer a{co
 .ed ul.chk li[data-done]{color:var(--mu);text-decoration:line-through}.ed ul.chk li[data-done]::before{content:'✓';background:var(--ok);border-color:var(--ok);color:#fff;font-size:12px;line-height:13px;text-align:center}
 .marks u.n{background:var(--gold)}
 @media print{body.pn *{visibility:hidden}body.pn #notePanel,body.pn #notePanel *{visibility:visible}body.pn #notePanel{display:block!important;position:absolute;inset:0 0 auto 0}body.pn #edBar,body.pn #notePrint{display:none}body.pn .ed{max-height:none;overflow:visible;border:0}body.pn #home{animation:none}}
+#lock{display:none;position:fixed;inset:0;z-index:5;place-items:center;padding:16px;overflow:auto}
+body.locked #lock{display:grid}body.locked .wrap{display:none}
+#lock form{width:min(360px,100%);text-align:center;margin:0;animation:in .35s ease}
+#lock svg.logo{margin:auto}#lock h2{font-size:17px;margin:8px 0}#lock p{color:var(--mu);font-size:12px;margin-bottom:10px}
+#lock input{direction:ltr;text-align:center;margin-bottom:8px}#lock .btn{justify-content:center;width:100%;margin-top:4px}
+#lockErr{color:var(--bad)!important;min-height:22px;margin:4px 0 0!important}
+#lockForgot{background:none;border:0;color:var(--mu);cursor:pointer;font-size:12px;margin-top:8px;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lock"><form class="panel" id="fLock">
+  <svg class="logo" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+  <h2 id="lockT">کارنامه قفل است</h2><p id="lockHint"></p>
+  <input type="password" id="pw" placeholder="رمز عبور" autocomplete="current-password" aria-label="رمز عبور">
+  <input type="password" id="pw2" placeholder="تکرار رمز" autocomplete="new-password" aria-label="تکرار رمز" hidden>
+  <button class="btn gold" id="lockGo">ورود</button>
+  <p id="lockErr" role="alert"></p>
+  <button type="button" id="lockForgot" hidden>رمز را فراموش کرده‌ام</button>
+</form></div>
 <div class="wrap">
 <header>
   <div class="brand">
@@ -113,6 +129,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:16px}footer a{co
     <button class="btn" id="syncNow"><span class="dot" id="cdot"></span><span id="cText">همگام‌سازی</span></button>
     <button class="btn" id="btnSet"></button>
     <button class="btn" id="btnTheme" aria-label="تغییر پوسته"></button>
+    <button class="btn" id="btnLock">قفل</button>
   </div>
 </header>
 <nav><button data-v="home" class="on"></button><button data-v="rep"></button></nav>
@@ -942,6 +959,45 @@ function render(){$('#title').textContent='کارنامه'+(db.set.company?' · 
 function tick(){const n=new Date(),t=toJ(n);if(t!==today){if(sel===today){sel=t;[vy,vm]=parts(t)}today=t;render()}
   $('#now').textContent=`${db.set.name?db.set.name+' · ':''}${fa(today)} · ${fa(pad(n.getHours())+':'+pad(n.getMinutes()))}`}
 render();tick();setInterval(tick,15000);range('month');stamp();persist();sync();
+
+/* ---------- password lock (per browser, only a salted hash is kept) ---------- */
+const LK=LS+'-lock';
+const lockData=()=>{try{return JSON.parse(localStorage.getItem(LK))}catch(e){return null}};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hashPw(pw,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(en(pw)),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256));
+}
+function lock(){
+  flushNote();document.activeElement?.blur();$$('dialog[open]').forEach(d=>d.close('no'));
+  const first=!lockData();
+  document.body.classList.add('locked');$('#fLock').reset();$('#lockErr').textContent='';
+  $('#lockT').textContent=first?'برای کارنامه رمز بگذارید':'کارنامه قفل است';
+  $('#lockHint').textContent=first?'از این به بعد برای باز کردن کارنامه در این مرورگر، این رمز لازم است.':'رمز عبور را وارد کنید.';
+  $('#pw2').hidden=!first;$('#lockForgot').hidden=first;$('#lockGo').textContent=first?'ذخیره رمز و ورود':'ورود';
+}
+function unlock(){document.body.classList.remove('locked');$('#fLock').reset();render()}
+$('#fLock').onsubmit=async e=>{
+  e.preventDefault();const pw=$('#pw').value,l=lockData(),err=t=>$('#lockErr').textContent=t;
+  try{
+    if(!l){
+      if(pw.length<4)return err('رمز حداقل ۴ نویسه باشد');
+      if(pw!==$('#pw2').value)return err('تکرار رمز یکی نیست');
+      const salt=uid()+uid();localStorage.setItem(LK,JSON.stringify({s:salt,h:await hashPw(pw,salt)}));
+    }else if(await hashPw(pw,l.s)!==l.h){$('#pw').value='';return err('رمز درست نیست')}
+    unlock();
+  }catch(x){err('مرورگر اجازه ذخیره رمز را نمی‌دهد')}
+};
+$('#lockForgot').onclick=()=>{
+  if(!confirm('داده‌های کارنامه در این مرورگر پاک می‌شود. هرچه همگام نشده باشد از بین می‌رود. ادامه می‌دهید؟'))return;
+  clearTimeout(noteTimer);noteDirty=false;
+  [LS,LS+'-token',LK].forEach(k=>localStorage.removeItem(k));location.reload();
+};
+$('#btnLock').onclick=lock;
+/* lock again after 5 minutes away */
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>300000&&!document.body.classList.contains('locked'))lock()});
+lock();
 </script>
 </body>
 </html>
