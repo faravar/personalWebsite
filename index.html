@@ -1582,19 +1582,26 @@
     }
 
     // ─ APPLICATIONS
-    async function loadApplications() {
-      const data = await fetchData('getApplications');
-      if (!data || data.error) return;
+    // اپ‌های ثابت (بدون نیاز به شیت)
+    const LOCAL_APPS = [
+      { name: 'دفتر جادویی تقسیم', icon: '➗', description: 'تمرین تقسیم کلاس چهارم به روش فرایندی و تکنیکی', url: '/division.html' }
+    ];
 
-      const html = (data.applications || []).map(a => `
+    function renderApplications(apps) {
+      document.getElementById('applicationsList').innerHTML = apps.map(a => `
         <div class="skill-card" onclick="window.open('${a.url}', '_blank')">
           <div class="skill-icon">${a.icon || '📱'}</div>
           <div class="skill-name">${a.name}</div>
           <div class="skill-description">${a.description || ''}</div>
         </div>
       `).join('');
+    }
 
-      document.getElementById('applicationsList').innerHTML = html;
+    async function loadApplications() {
+      renderApplications(LOCAL_APPS);
+      const data = await fetchData('getApplications');
+      if (!data || data.error) return;
+      renderApplications([...LOCAL_APPS, ...(data.applications || [])]);
     }
 
     // ─ COLLABORATION
