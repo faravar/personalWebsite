@@ -8,8 +8,14 @@
 <title>دفتر جادویی تقسیم</title>
 <meta name="claude:search" content="تمرین تعاملی تقسیم برای کلاس چهارم به روش فرایندی یا تکنیکی. کودک مقسوم و مقسوم‌علیه را وارد می‌کند و جاهای خالی را در صفحه‌ای شبیه دفتر پر می‌کند. Persian long division practice.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
+@font-face{font-family:Vazirmatn;font-weight:400;font-display:swap;src:url(fonts/division/vazirmatn-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Vazirmatn;font-weight:400;font-display:swap;src:url(fonts/division/vazirmatn-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2713}
+@font-face{font-family:Vazirmatn;font-weight:600;font-display:swap;src:url(fonts/division/vazirmatn-arabic-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Vazirmatn;font-weight:600;font-display:swap;src:url(fonts/division/vazirmatn-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2713}
+@font-face{font-family:Vazirmatn;font-weight:800;font-display:swap;src:url(fonts/division/vazirmatn-arabic-800-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Vazirmatn;font-weight:800;font-display:swap;src:url(fonts/division/vazirmatn-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2713}
+@font-face{font-family:Lalezar;font-display:swap;src:url(fonts/division/lalezar-arabic-400-normal.woff2) format('woff2')}
 /* layout: setup card, then ruled notebook page + sticky question pad */
 :root{--bg:#dff1ee;--bg2:#fdeec9;--card:rgba(255,255,255,.78);--ink:#1f2a44;--soft:#5d6a85;--paper:#fffdf6;--rule:#b9d3ea;--red:#e24a3b;--pencil:#37404f;--purple:#7a4fb5;--go:#127c6b;--gotext:#fff;--sun:#ffc53d;--line:rgba(31,42,68,.14);
 --display:Lalezar,Vazirmatn,Tahoma,sans-serif;--body:Vazirmatn,Tahoma,sans-serif}
@@ -58,7 +64,8 @@ h2{font-family:var(--display);font-weight:400;font-size:1.4rem;margin:14px 0 8px
 .told{color:var(--purple)}
 .wave{display:block;width:100%;height:20px;margin-top:14px;stroke:var(--purple);stroke-width:4}
 .pad{position:sticky;bottom:env(safe-area-inset-bottom,0px);margin-top:12px;padding:12px;z-index:5}
-.q{font-weight:800;margin:0 0 4px;line-height:1.8}
+.q{font-weight:800;font-size:1.12rem;margin:0 0 8px;line-height:1.9;padding:10px 14px;border:2px solid var(--sun);border-radius:14px;background:rgba(255,197,61,.2)}
+.q.flash{animation:flash .6s ease}@keyframes flash{40%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(255,197,61,.35)}}
 .fb{margin:0 0 8px;min-height:1.6em;color:var(--soft);font-weight:600;line-height:1.7}
 .fb.ok{color:var(--go)}.fb.no{color:var(--red)}
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;direction:ltr}
@@ -150,6 +157,7 @@ function rrow(cls){const r=el('div','rrow '+(cls||''));$('right').append(r);retu
 function say(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
 function ask(o){
   const my=run;$('q').textContent=o.q;
+  $('q').classList.remove('flash');void $('q').offsetWidth;$('q').classList.add('flash');
   o.slot.scrollIntoView({block:'nearest',inline:'nearest'});
   return new Promise(res=>{
     cur={...o,typed:'',tries:0,done(v,told){cur=null;o.slot.remove();res({v,told})}};

@@ -1589,7 +1589,7 @@
 
     function renderApplications(apps) {
       document.getElementById('applicationsList').innerHTML = apps.map(a => `
-        <div class="skill-card" onclick="window.open('${a.url}', '_blank')">
+        <div class="skill-card" onclick="${a.url.startsWith('/') ? `location.href='${a.url}'` : `window.open('${a.url}', '_blank')`}">
           <div class="skill-icon">${a.icon || '📱'}</div>
           <div class="skill-name">${a.name}</div>
           <div class="skill-description">${a.description || ''}</div>
