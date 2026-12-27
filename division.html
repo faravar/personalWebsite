@@ -74,6 +74,17 @@ h2{font-family:var(--display);font-weight:400;font-size:1.4rem;margin:14px 0 8px
 .tools{display:flex;gap:8px;margin-top:8px}.tools button{flex:1;font-size:.9rem}
 .conf{position:fixed;top:0;width:10px;height:14px;pointer-events:none;animation:fall 2.4s ease-in forwards;z-index:9}
 @keyframes fall{to{transform:translateY(100vh) rotate(720deg)}}
+/* compact while solving so the notebook stays above the question box */
+.solving .wrap{padding-block:8px}
+.solving h1{font-size:1.35rem;margin:0 0 6px}
+.solving .sub{display:none}
+.solving .bar{margin-bottom:6px}.solving .bar button{padding:5px 10px;font-size:.9rem}
+.solving .paper{padding-top:0}
+.solving .pad{padding:8px;margin-top:8px}
+.solving .q{font-size:1rem;line-height:1.7;padding:6px 10px;margin-bottom:4px}
+.solving .fb{margin-bottom:4px;font-size:.92rem}
+.solving .keys{gap:5px}.solving .keys button{padding:2px 0;font-size:1.25rem}.solving .keys .enter{padding:5px 0;font-size:1rem}
+.solving .tools{margin-top:5px}.solving .tools button{padding:5px 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .site-footer{text-align:center;padding:8px 0 4px;font-size:.9rem}.site-footer a{color:var(--soft);text-decoration:none}.site-footer a:hover{color:var(--go);text-decoration:underline}
 </style>
@@ -138,7 +149,7 @@ $('start').onclick=()=>{
   const a=+en($('a').value),b=+en($('b').value);
   const msg=!a||!b?'هر دو عدد را بنویس.':b<2?'مقسوم‌علیه باید ۲ یا بیشتر باشد.':a<b?'مقسوم باید از مقسوم‌علیه بزرگ‌تر یا مساوی باشد.':'';
   $('err').textContent=msg;if(msg)return;A=a;B=b;begin()};
-function home(){run++;cur=null;$('solve').hidden=true;$('setup').hidden=false;scrollTo(0,0)}
+function home(){run++;cur=null;$('solve').hidden=true;$('setup').hidden=false;document.body.classList.remove('solving');scrollTo(0,0)}
 $('back').onclick=$('again').onclick=home;
 $('other').onclick=()=>{pick(method==='process'?'tech':'process');begin()};
 
@@ -154,11 +165,17 @@ function blankIn(r,len,end){const s=el('span','slot');s.style.position='absolute
 function rrow(cls){const r=el('div','rrow '+(cls||''));$('right').append(r);return r}
 
 /* ---------- asking ---------- */
-function say(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
+function say(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'');showSlot()}
+/* scroll until the active blank is not hidden behind the sticky question box */
+function showSlot(){requestAnimationFrame(()=>{
+  if(!cur)return;const r=cur.slot.getBoundingClientRect(),top=document.querySelector('.pad').getBoundingClientRect().top;
+  if(r.bottom>top-14)scrollBy({top:r.bottom-top+14,behavior:'smooth'});
+  else if(r.top<8)scrollBy({top:r.top-8,behavior:'smooth'});
+})}
 function ask(o){
   const my=run;$('q').textContent=o.q;
   $('q').classList.remove('flash');void $('q').offsetWidth;$('q').classList.add('flash');
-  o.slot.scrollIntoView({block:'nearest',inline:'nearest'});
+  setTimeout(showSlot,60);
   return new Promise(res=>{
     cur={...o,typed:'',tries:0,done(v,told){cur=null;o.slot.remove();res({v,told})}};
     if(auto)setTimeout(()=>{if(my===run&&cur&&cur.slot===o.slot)reveal()},1100);
@@ -189,7 +206,7 @@ $('auto').onclick=()=>{auto=true;reveal()};
 /* ---------- flow ---------- */
 function begin(){
   run++;cur=null;auto=false;stars=0;$('stars').textContent='۰';say('');
-  $('setup').hidden=true;$('solve').hidden=false;$('input').hidden=false;$('done').hidden=true;$('wave').setAttribute('hidden','');
+  $('setup').hidden=true;$('solve').hidden=false;document.body.classList.add('solving');$('input').hidden=false;$('done').hidden=true;$('wave').setAttribute('hidden','');
   $('left').textContent='';$('right').textContent='';N=String(A).length;
   write(row(),A,N);rrow().textContent=fa(B);
   scrollTo(0,0);
