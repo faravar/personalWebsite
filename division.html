@@ -240,7 +240,7 @@ async function processWay(){
     if(!a.told&&x<best)say(`درست است! می‌شد ${fa(best)} هم برداشت که زودتر تمام شود.`,'ok');
 
     const prod=x*B,r1=row(),w=String(prod).length;
-    a=await ask({slot:blankIn(r1,w,N),rtl:true,ans:prod,q:`${fa(x)} ضربدر ${fa(B)} چند می‌شود؟`,hint:`اول ${fa(String(x)[0])} را در ${fa(B)} ضرب کن، بعد صفرها را بگذار.`,why:`${fa(x)} × ${fa(B)} = ${fa(prod)}`});
+    a=await ask({slot:blankIn(r1,w,N),ans:prod,q:`${fa(x)} ضربدر ${fa(B)} چند می‌شود؟`,hint:`اول ${fa(String(x)[0])} را در ${fa(B)} ضرب کن، بعد صفرها را بگذار.`,why:`${fa(x)} × ${fa(B)} = ${fa(prod)}`});
     write(r1,prod,N,cls(a.told));minus(r1,w,N);
 
     const diff=rest-prod,r2=row(),len=String(rest).length;
@@ -251,7 +251,7 @@ async function processWay(){
   if(parts.length>1){
     $('right').lastChild.classList.add('sum');
     const rr=rrow(),s=el('span','slot');rr.append(s);
-    const a=await ask({slot:s,rtl:true,ans:Q,q:`خارج‌قسمت‌ها را جمع کن: ${parts.map(fa).join(' + ')}`,hint:'یکی‌یکی جمع کن.',why:`جمعشان ${fa(Q)} می‌شود.`});
+    const a=await ask({slot:s,ans:Q,q:`خارج‌قسمت‌ها را جمع کن: ${parts.map(fa).join(' + ')}`,hint:'یکی‌یکی جمع کن.',why:`جمعشان ${fa(Q)} می‌شود.`});
     rr.append(el('span','new '+cls(a.told),fa(Q)));
   }
   check(Q,rest);
@@ -268,7 +268,7 @@ async function techWay(){
     let cr=$('left').lastChild;
     if(digit){
       const prod=digit*B,r1=row(),w=String(prod).length;
-      a=await ask({slot:blankIn(r1,w,i+1),rtl:true,ans:prod,q:`${fa(digit)} ضربدر ${fa(B)} چند می‌شود؟`,hint:`${fa(B)} را ${fa(digit)} بار جمع کن.`,why:`می‌شود ${fa(prod)}.`});
+      a=await ask({slot:blankIn(r1,w,i+1),ans:prod,q:`${fa(digit)} ضربدر ${fa(B)} چند می‌شود؟`,hint:`${fa(B)} را ${fa(digit)} بار جمع کن.`,why:`می‌شود ${fa(prod)}.`});
       write(r1,prod,i+1,cls(a.told));minus(r1,w,i+1);
       const diff=rest-prod;cr=row();
       a=await ask({slot:blankIn(cr,String(diff).length,i+1),rtl:true,ans:diff,q:`تفریق کن: ${fa(rest)} منهای ${fa(prod)}`,hint:'باقی‌مانده باید از مقسوم‌علیه کوچک‌تر شود.',why:`می‌شود ${fa(diff)}.`});
@@ -289,7 +289,7 @@ async function check(Q,R){
   const box=row();box.style.display='none';
   const s=el('span','slot'),rr=rrow();rr.append(s);
   rr.style.fontSize='1.2rem';rr.prepend(el('span','',`${fa(Q)} × ${fa(B)}${R?' + '+fa(R):''} =`));
-  const a=await ask({slot:s,rtl:true,ans:A,q:'امتحان تقسیم: خارج‌قسمت × مقسوم‌علیه + باقی‌مانده چند می‌شود؟',hint:'اول ضرب کن، بعد باقی‌مانده را اضافه کن.',why:'باید همان مقسوم شود.'});
+  const a=await ask({slot:s,ans:A,q:'امتحان تقسیم: خارج‌قسمت × مقسوم‌علیه + باقی‌مانده چند می‌شود؟',hint:'اول ضرب کن، بعد باقی‌مانده را اضافه کن.',why:'باید همان مقسوم شود.'});
   rr.append(el('span','new '+cls(a.told),fa(A)+' ✓'));box.remove();
   $('q').textContent=`تمام شد! خارج‌قسمت ${fa(Q)} و باقی‌مانده ${fa(R)} است.`;
   say(`${fa(stars)} ستاره گرفتی.`,'ok');
